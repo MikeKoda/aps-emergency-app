@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APS Viewer — Austrian Patient Summary</title>
+  <meta name="description" content="Viewer f&uuml;r Austrian Patient Summary (APS) FHIR R4 Dokumente">
+  <meta name="theme-color" content="#b71c1c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="APS Viewer">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>APS Viewer</h1>
+      <p class="subtitle">Austrian Patient Summary — FHIR R4</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- Upload / paste area (shown when no bundle is loaded) -->
+    <div id="upload-area" class="upload-area">
+      <div class="upload-box" id="drop-zone">
+        <p class="upload-icon">&#128196;</p>
+        <p>APS Bundle (.json) hierher ziehen</p>
+        <p class="upload-or">oder</p>
+        <label class="upload-btn">
+          Datei ausw&auml;hlen
+          <input type="file" id="file-input" accept=".json,application/json" hidden>
+        </label>
+        <p class="upload-or">oder</p>
+        <button class="upload-btn" id="paste-btn">JSON einf&uuml;gen</button>
+      </div>
+      <div id="paste-area" class="paste-area hidden">
+        <textarea id="json-input" placeholder='{"resourceType": "Bundle", ...}'></textarea>
+        <div class="paste-actions">
+          <button class="btn" id="parse-btn">Anzeigen</button>
+          <button class="btn btn-secondary" id="cancel-paste-btn">Abbrechen</button>
+        </div>
+      </div>
+      <div id="error-msg" class="error hidden"></div>
+      <div class="sample-link">
+        <button class="link-btn" id="load-sample-btn">Beispiel laden</button>
+      </div>
+    </div>
+
+    <!-- Patient summary (shown when bundle is loaded) -->
+    <div id="summary" class="hidden">
+      <div class="toolbar">
+        <button class="btn btn-secondary btn-sm" id="back-btn">&larr; Neues Dokument</button>
+        <div class="toolbar-right">
+          <button class="btn btn-sm btn-print" id="print-btn" title="Drucken / als PDF speichern">&#128438; PDF</button>
+          <button class="btn btn-sm btn-privacy" id="privacy-btn" title="Sensible Daten ausblenden">&#128065; Sichtbar</button>
+          <div class="view-toggle">
+            <button class="btn btn-sm active" id="view-card" data-view="card">Notfallkarte</button>
+            <button class="btn btn-sm" id="view-detail" data-view="detail">Vollansicht</button>
+            <button class="btn btn-sm" id="view-json" data-view="json">JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency card view -->
+      <div id="card-view" class="card-view">
+        <div class="emergency-card">
+          <div class="card-header">
+            <span class="card-badge">APS NOTFALLKARTE</span>
+          </div>
+          <div id="status-indicator" class="status-indicator"></div>
+          <div id="patient-banner" class="patient-banner"></div>
+          <div id="section-allergies" class="card-section section-critical"></div>
+          <div id="section-medications" class="card-section section-warning"></div>
+          <div id="section-conditions" class="card-section section-info"></div>
+          <div id="section-devices" class="card-section section-neutral"></div>
+          <div id="sections-collapsible"></div>
+          <div id="card-footer" class="card-footer"></div>
+        </div>
+      </div>
+
+      <!-- Detail view -->
+      <div id="detail-view" class="detail-view hidden">
+        <div id="detail-content"></div>
+      </div>
+
+      <!-- JSON view -->
+      <div id="json-view" class="json-view hidden">
+        <pre id="json-content"></pre>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-sources">
+      <h4>Standards &amp; Quellen</h4>
+      <ul>
+        <li><a href="https://fhir.hl7.at/elga/aps/r4/1.0.0" target="_blank">APS IG v1.0.0</a> &mdash; Austrian Patient Summary FHIR Implementation Guide</li>
+        <li><a href="https://hl7.org/fhir/uv/ips/" target="_blank">HL7 IPS</a> &mdash; International Patient Summary (ISO 27269)</li>
+        <li><a href="https://hl7.org/fhir/R4/" target="_blank">HL7 FHIR R4</a> &mdash; Fast Healthcare Interoperability Resources</li>
+        <li><a href="https://browser.ihtsdotools.org/" target="_blank">SNOMED CT</a> &mdash; Internationale klinische Terminologie</li>
+        <li><a href="https://loinc.org/" target="_blank">LOINC</a> &mdash; Laboruntersuchungen und klinische Beobachtungen</li>
+        <li><a href="https://termgit.elga.gv.at/" target="_blank">TerminoloGit</a> &mdash; &Ouml;sterreichische Gesundheitsterminologien (ASP-Liste, eImpf)</li>
+        <li><a href="https://www.elga.gv.at/" target="_blank">ELGA</a> &mdash; Elektronische Gesundheitsakte &Ouml;sterreich</li>
+        <li><a href="https://docs.smarthealthit.org/smart-health-links/spec/" target="_blank">SMART Health Links</a> &mdash; Protokoll f&uuml;r verschl&uuml;sselten Datenaustausch via QR</li>
+      </ul>
+    </div>
+    <div class="footer-disclaimer">
+      <h4>Haftungsausschluss</h4>
+      <p>
+        Diese Webanwendung dient ausschlie&szlig;lich zu Informations-, Demonstrations- und Forschungszwecken.
+        Sie stellt <strong>kein Medizinprodukt</strong> im Sinne der Verordnung (EU) 2017/745 (MDR) dar und ist
+        <strong>nicht</strong> f&uuml;r die klinische Entscheidungsfindung, Diagnose oder Therapie bestimmt.
+      </p>
+      <p>
+        Die Betreiber &uuml;bernehmen <strong>keinerlei Haftung</strong> f&uuml;r die Richtigkeit, Vollst&auml;ndigkeit
+        oder Aktualit&auml;t der dargestellten Inhalte sowie f&uuml;r Sch&auml;den jeglicher Art, die durch die Nutzung
+        oder Nichtnutzung der bereitgestellten Informationen entstehen &mdash; dies gilt auch f&uuml;r mittelbare und
+        unmittelbare Sch&auml;den gem&auml;&szlig; &sect;&sect; 1295 ff ABGB. Eine Haftung f&uuml;r die Inhalte
+        externer Links wird ausdr&uuml;cklich ausgeschlossen (&sect; 17 ECG).
+      </p>
+      <p>
+        Die angezeigte Patient Summary wird ausschlie&szlig;lich lokal im Browser verarbeitet.
+        Es werden <strong>keine Gesundheitsdaten</strong> an Server &uuml;bertragen, gespeichert oder an Dritte weitergegeben.
+      </p>
+    </div>
+    <p class="footer-copy">aps.fhir.at &mdash; Open Source APS/IPS Viewer</p>
+  </footer>
+
+  <script src="aps-parser.js"></script>
+  <script src="aps-renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
