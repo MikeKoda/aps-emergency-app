@@ -229,10 +229,16 @@ User opens app for the first time
   │        └─ Parse + validate → store encrypted locally
   │        (MVP — simplest path, works with test data generator output)
   │
-  └─→ Option D: "Scan from provider"
-        └─ Provider generates QR with patient's APS
-           └─ Scan QR → decrypt → store locally
-           (MVP — reverse flow, hospital provides QR to patient)
+  ├─→ Option D: "Scan from provider"
+  │     └─ Provider generates QR with patient's APS
+  │        └─ Scan QR → decrypt → store locally
+  │        (MVP — reverse flow, hospital provides QR to patient)
+  │
+  └─→ Option E: "Import from Apple Health"
+        └─ HealthKit authorization prompt → select record types
+           └─ Map clinical records through pipeline (§7)
+              └─ Review flagged items → generate draft APS
+              (Phase 3 — patient-reported, not clinically verified)
 
 After import:
   └─ Set sharing PIN (e.g., birthdate: DDMMYYYY)
@@ -278,7 +284,275 @@ User receives notification: "Your APS is 6 months old"
 
 ---
 
-## 7. Emergency Summary Screen Design
+## 7. HealthKit-to-APS Mapping Layer (Phase 3)
+
+Apple Health stores clinical records as generic FHIR R4 resources (US-origin coding
+systems). The Austrian Patient Summary requires conformance to `AtAps*` profiles with
+Austrian coding systems. This section defines the mapping layer that bridges the gap.
+
+### 7.1 Pipeline Overview
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                    HealthKit Clinical Records                         │
+│   HKClinicalRecord → .fhirResource.data (raw FHIR R4 JSON)          │
+└────────────────────────────┬─────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│                 1. Resource Type Router                               │
+│   Routes each FHIR resource to the appropriate section mapper        │
+│   AllergyIntolerance → AllergyMapper                                 │
+│   Condition          → ConditionMapper                               │
+│   MedicationStatement/Request/Dispense → MedicationMapper            │
+│   Procedure          → ProcedureMapper                               │
+│   Immunization       → ImmunizationMapper                            │
+│   Observation (vital)→ VitalSignMapper                               │
+│   Observation (lab)  → LabResultMapper                               │
+└────────────────────────────┬─────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│              2. Terminology Mapper (per resource)                     │
+│                                                                      │
+│   Input code (e.g. RxNorm 860975) ──→ Lookup table ──→ Output code   │
+│                                                                      │
+│   Mapping tables:                                                    │
+│   ┌──────────────────────────────────────────────────────┐           │
+│   │ RxNorm          → ASP-Liste (Austrian meds)          │           │
+│   │ ICD-10-CM       → ICD-10 BMG (Austrian variant)      │           │
+│   │ CVX (vaccines)  → Austrian Impfplan codes             │           │
+│   │ LOINC           → LOINC (often 1:1, subset filter)   │           │
+│   │ SNOMED CT (US)  → SNOMED CT Austrian subset          │           │
+│   └──────────────────────────────────────────────────────┘           │
+│                                                                      │
+│   Each mapping returns: { code, confidence, fallback }               │
+│   Confidence: .exact | .equivalent | .approximate | .unmapped        │
+└────────────────────────────┬─────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│              3. Profile Conformance Transformer                      │
+│                                                                      │
+│   Adds required APS profile metadata:                                │
+│   - meta.profile = "http://fhir.at/elga/aps/r4/StructureDefinition/│
+│     AtAps[Resource]"                                                 │
+│   - Required extensions (e.g. translation extensions for display)    │
+│   - Must-support elements with defaults where safe                   │
+│   - Removes US-specific extensions Apple may include                 │
+└────────────────────────────┬─────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│              4. Confidence Tagger                                     │
+│                                                                      │
+│   Tags each mapped resource with provenance + confidence:            │
+│   - source: "apple-health" (vs "elga", "manual", "fhir-server")     │
+│   - mappingConfidence: .exact / .equivalent / .approximate           │
+│   - unmappedCodes: [codes that could not be mapped]                  │
+│   - requiresReview: true/false                                       │
+│                                                                      │
+│   Resources with .approximate or .unmapped are flagged for           │
+│   user review before inclusion in the APS.                           │
+└────────────────────────────┬─────────────────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│              5. APS Bundle Assembler                                  │
+│                                                                      │
+│   Assembles mapped resources into a valid AtApsBundle:               │
+│   - Creates Composition with correct section structure               │
+│   - Sets Composition.author to Patient (self-reported)               │
+│   - Sets Composition.attester = none (not clinically verified)       │
+│   - Adds "patient-reported" tag to Composition.meta                  │
+│   - Bundles all section resources with proper references             │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### 7.2 Terminology Mapping Tables
+
+| Source System | Target System | Strategy | Expected Coverage |
+|---|---|---|---|
+| **RxNorm** (US meds) | **ASP-Liste** (AT meds) | ATC code as pivot: RxNorm→ATC (via RxNorm REL), ATC→ASP-Liste (via ASP ATC field) | ~60-70% of common meds |
+| **ICD-10-CM** (US conditions) | **ICD-10 BMG** (AT conditions) | Strip CM-specific suffixes; map 5-char CM→3-char BMG base. Exact match for shared stems. | ~80% (3-char level) |
+| **SNOMED CT US** | **SNOMED CT AT subset** | Direct code match where AT subset includes the concept. GPS (Global Patient Set) as fallback. | ~70% |
+| **CVX** (US vaccines) | **Austrian Impfplan** | Manual curated table (~50 common vaccines). CVX→ATC→Impfplan where direct map missing. | ~90% for standard vaccines |
+| **LOINC** (labs) | **LOINC** (labs) | 1:1 — LOINC is international. Filter to Austrian lab panel subset. | ~95% |
+
+**Pivot strategy for medications (the hardest mapping):**
+
+```
+Apple Health medication (RxNorm 860975 "Metformin 500mg tablet")
+  │
+  ├─→ Step 1: RxNorm → ATC via UMLS/RxNorm REST API lookup table
+  │           RxNorm 860975 → ATC A10BA02 (metformin)
+  │
+  ├─→ Step 2: ATC → ASP-Liste via asp-liste code bank
+  │           ATC A10BA02 → ASP entries for metformin products
+  │           (multiple matches: pick closest strength/form)
+  │
+  └─→ Step 3: If no ASP match → keep original RxNorm code
+              + add ATC as secondary coding
+              + flag confidence = .approximate
+              + tag requiresReview = true
+```
+
+### 7.3 Mapping Table Data Sources
+
+| Table | Source | Format | Update frequency |
+|---|---|---|---|
+| RxNorm→ATC | [NIH RxNorm API](https://rxnav.nlm.nih.gov/REST) `rxcui/{id}/property?propName=ATC` | REST/JSON | Ship static snapshot, refresh quarterly |
+| ATC→ASP-Liste | `code_banks/asp-liste.json` (scraped from termgit.elga.gv.at) | JSON | Already in aps-testdata-gen; copy here |
+| ICD-10-CM→BMG | [BfArM ClaML](https://www.bfarm.de/EN/Code-systems/Classifications/ICD/ICD-10-GM/) + [BMG Katalog](https://www.sozialministerium.at) | CSV | Annual (ICD updates yearly) |
+| CVX→Impfplan | Manual curation based on [CDC CVX list](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx) + Austrian Impfplan | JSON | Annual |
+| SNOMED US→AT | [SNOMED International browser](https://browser.ihtsdotools.org/) AT edition diff | JSON | Biannual (SNOMED release cycle) |
+
+### 7.4 Confidence Levels and User Review
+
+```swift
+enum MappingConfidence {
+    case exact       // code exists in target system with identical meaning
+    case equivalent  // different code, clinically equivalent meaning
+    case approximate // closest match, may lose specificity (e.g. ICD 5→3 char)
+    case unmapped    // no mapping found, original code preserved
+}
+
+struct MappedResource {
+    let resource: FHIRResource       // the transformed FHIR resource
+    let source: DataSource           // .appleHealth, .elga, .manual, .fhirServer
+    let confidence: MappingConfidence
+    let originalCoding: Coding?      // preserved original code for transparency
+    let requiresReview: Bool         // true if approximate or unmapped
+}
+```
+
+**UI behavior by confidence:**
+
+| Confidence | Included in APS? | User sees | Action needed |
+|---|---|---|---|
+| `.exact` | Yes, automatically | Green checkmark | None |
+| `.equivalent` | Yes, automatically | Blue info icon, shows both codes | None (can review) |
+| `.approximate` | Pending review | Yellow warning, shows mapping rationale | User confirms or corrects |
+| `.unmapped` | Not included | Red flag, shows original code | User can add manually or skip |
+
+### 7.5 Merge Modes
+
+Two distinct use cases for combining Apple Health data with an APS:
+
+**Mode A: "Fill Gaps" (no existing APS)**
+
+When the user has no APS yet, generate a draft from Apple Health data alone.
+
+```
+Apple Health records
+  │
+  ├─→ Map all resources through pipeline (§7.1)
+  ├─→ Assemble into AtApsBundle
+  ├─→ Mark Composition.author = Patient (self-reported)
+  ├─→ Add Composition.meta.tag = "patient-reported"
+  ├─→ Present all .approximate/.unmapped items for review
+  └─→ Store as draft APS (clearly labeled as not clinically verified)
+```
+
+**Mode B: "Enrich" (existing APS from ELGA or provider)**
+
+When the user already has a clinically authored APS, show Apple Health data as
+supplementary — never silently overwrite clinical data.
+
+```
+Existing APS (from ELGA/provider)    Apple Health records
+         │                                    │
+         ▼                                    ▼
+    ┌─────────┐                    ┌──────────────────┐
+    │ Current  │                   │ Mapped resources  │
+    │ sections │                   │ (through pipeline)│
+    └────┬─────┘                   └────────┬──────────┘
+         │                                  │
+         └──────────┬───────────────────────┘
+                    ▼
+         ┌─────────────────────┐
+         │  Diff Engine         │
+         │                     │
+         │  For each AH item:  │
+         │  - Match by code?   │
+         │    → Skip (exists)  │
+         │  - No match?        │
+         │    → Show as "new"  │
+         │  - Conflict?        │
+         │    → Show both,     │
+         │      user decides   │
+         └─────────┬───────────┘
+                   ▼
+         ┌─────────────────────┐
+         │  Review Screen       │
+         │                     │
+         │  "Apple Health has   │
+         │   3 items not in     │
+         │   your APS:"         │
+         │  ☐ Ibuprofen 400mg  │
+         │  ☐ COVID Booster    │
+         │  ☐ Vitamin D (lab)  │
+         │                     │
+         │  [Add selected]     │
+         └─────────────────────┘
+```
+
+**Merge rules:**
+
+| Scenario | Behavior |
+|---|---|
+| Same resource, same code | Skip — APS version is authoritative |
+| Same resource, different code (e.g. both "metformin" but different coding) | Show conflict, user picks |
+| New item only in Apple Health | Show as suggestion, user opts in |
+| Item in APS but not in Apple Health | Keep — Apple Health may be incomplete |
+| Apple Health item with `.unmapped` confidence | Show but don't auto-add |
+
+### 7.6 File Structure (Mapping Layer)
+
+```
+Services/
+├── HealthKitBridge.swift              — HKClinicalRecord queries
+├── Mapping/
+│   ├── ResourceRouter.swift           — routes FHIR types to mappers
+│   ├── TerminologyMapper.swift        — code system translation engine
+│   ├── ProfileTransformer.swift       — adds AtAps profile conformance
+│   ├── ConfidenceTagger.swift         — tags resources with provenance
+│   ├── APSBundleAssembler.swift       — assembles final AtApsBundle
+│   ├── DiffEngine.swift               — compares AH data vs existing APS
+│   └── Mappers/
+│       ├── AllergyMapper.swift        — AllergyIntolerance mapping
+│       ├── ConditionMapper.swift      — Condition mapping
+│       ├── MedicationMapper.swift     — MedicationStatement mapping
+│       ├── ProcedureMapper.swift      — Procedure mapping
+│       ├── ImmunizationMapper.swift   — Immunization mapping
+│       ├── VitalSignMapper.swift      — vital sign Observation mapping
+│       └── LabResultMapper.swift      — lab result Observation mapping
+├── MappingTables/
+│   ├── rxnorm-to-atc.json            — RxNorm→ATC lookup (~5k entries)
+│   ├── atc-to-asp.json               — ATC→ASP-Liste (from code_banks)
+│   ├── icd10cm-to-bmg.json           — ICD-10-CM→BMG base codes
+│   ├── cvx-to-impfplan.json          — CVX→Austrian vaccine codes
+│   └── snomed-us-to-at.json          — SNOMED US→AT subset filter
+```
+
+### 7.7 Provenance and Labeling
+
+Any APS that includes Apple Health data must be clearly distinguished from
+a clinically authored APS:
+
+| Field | Clinically authored APS | Apple Health-derived APS |
+|---|---|---|
+| `Composition.author` | Practitioner / Organization | Patient (self-reported) |
+| `Composition.attester` | Practitioner (attested) | None |
+| `Composition.meta.tag` | (none) | `patient-reported` |
+| `Composition.title` | "Patient Summary" | "Patient Summary (Entwurf)" |
+| Emergency card display | Standard header | Yellow banner: "Selbstberichtet — nicht ärztlich verifiziert" |
+
+This ensures emergency responders can assess data trustworthiness at a glance.
+
+---
+
+## 8. Emergency Summary Screen Design
 
 ### 7.1 Layout — "Five-Second Rule"
 
@@ -340,7 +614,7 @@ The emergency view must convey critical info within 5 seconds of opening.
 
 ---
 
-## 8. Web Viewer Architecture
+## 9. Web Viewer Architecture
 
 The web viewer is what emergency providers see after scanning the QR code.
 It must work on any device, any browser, without installation.
@@ -393,7 +667,7 @@ Static site (hosted on CDN, e.g., Cloudflare Pages / Vercel / GitHub Pages)
 
 ---
 
-## 9. Technology Stack
+## 10. Technology Stack
 
 ### 9.1 iOS App
 
@@ -433,7 +707,7 @@ Static site (hosted on CDN, e.g., Cloudflare Pages / Vercel / GitHub Pages)
 
 ---
 
-## 10. Phased Delivery Plan
+## 11. Phased Delivery Plan
 
 ### Phase 1 — MVP: Emergency Card (4-6 weeks)
 
@@ -471,13 +745,15 @@ emergency QR code.
 | Share via AirDrop / Messages | 1 day |
 | Accessibility audit (VoiceOver, Dynamic Type) | 2 days |
 
-### Phase 3 — Apple Health Integration (4-6 weeks)
+### Phase 3 — Apple Health Integration (6-8 weeks)
 
 | Task | Effort |
 |---|---|
 | HealthKit Clinical Records read (HKClinicalType) | 3 days |
-| FHIR resource mapping (Apple Health → APS sections) | 5 days |
-| Merge logic (Apple Health data + imported APS) | 5 days |
+| HealthKit-to-APS mapping layer (see §7) | 8 days |
+| Terminology mapping tables (RxNorm→ASP, ICD-10-CM→BMG, LOINC→AT) | 5 days |
+| Merge logic — two modes: "fill gaps" and "enrich" (see §7.5) | 5 days |
+| Mapping confidence UI (user reviews flagged items) | 3 days |
 | SMART on FHIR client (connect to any FHIR server) | 5 days |
 | $summary operation support (auto-generate APS from server) | 2 days |
 
@@ -491,7 +767,7 @@ emergency QR code.
 
 ---
 
-## 11. Security & Privacy
+## 12. Security & Privacy
 
 ### 11.1 Data Protection
 
@@ -530,7 +806,7 @@ emergency QR code.
 
 ---
 
-## 12. Regulatory Considerations
+## 13. Regulatory Considerations
 
 ### 12.1 Medical Device Classification
 
@@ -559,7 +835,7 @@ emergency QR code.
 
 ---
 
-## 13. Testing Strategy
+## 14. Testing Strategy
 
 ### 13.1 Test Data
 
@@ -595,7 +871,7 @@ The APS test data generator (this repo: `aps-testdata-gen`) provides:
 
 ---
 
-## 14. Open Questions
+## 15. Open Questions
 
 | # | Question | Impact | Status |
 |---|---|---|---|
@@ -611,7 +887,7 @@ The APS test data generator (this repo: `aps-testdata-gen`) provides:
 
 ---
 
-## 15. Success Metrics
+## 16. Success Metrics
 
 | Metric | Target | How measured |
 |---|---|---|
@@ -624,7 +900,7 @@ The APS test data generator (this repo: `aps-testdata-gen`) provides:
 
 ---
 
-## 16. References
+## 17. References
 
 ### Specifications
 - [FHIR R4](https://www.hl7.org/fhir/R4/)
@@ -674,7 +950,16 @@ aps-notfall-ios/
 │   │   ├── SHLGenerator.swift        — SMART Health Link creation
 │   │   ├── CryptoService.swift       — AES-GCM encryption
 │   │   ├── NFCWriter.swift           — CoreNFC tag writing
-│   │   └── HealthKitBridge.swift     — Apple Health import (Phase 3)
+│   │   ├── HealthKitBridge.swift     — Apple Health import (Phase 3)
+│   │   └── Mapping/                 — HealthKit→APS mapping layer (§7)
+│   │       ├── ResourceRouter.swift
+│   │       ├── TerminologyMapper.swift
+│   │       ├── ProfileTransformer.swift
+│   │       ├── ConfidenceTagger.swift
+│   │       ├── APSBundleAssembler.swift
+│   │       ├── DiffEngine.swift
+│   │       ├── Mappers/             — per-resource-type mappers
+│   │       └── MappingTables/       — JSON lookup tables
 │   └── Widgets/
 │       └── EmergencyWidget.swift     — Lock Screen widget (Phase 2)
 ├── Watch/
@@ -880,6 +1165,9 @@ server-side conversion layer.
 | Apple Watch | Complication → text summary | Screen too small for QR; can't inject into Medical ID |
 | NFC tag | **NTAG215** (504 bytes) | SHL URLs fit; good price/capacity balance |
 | ELGA integration | Manual import for MVP | No patient FHIR API exists yet |
+| Apple Health mapping | ATC as pivot code for meds; confidence tagging | No direct RxNorm→ASP path; ATC is international bridge |
+| Apple Health merge | Two modes: "fill gaps" + "enrich" | Never silently overwrite clinical data |
+| Patient-reported labeling | Yellow banner + meta tag | Emergency responders must assess data trustworthiness |
 | Web viewer | Static site, no backend for viewer | Client-side decryption; zero-knowledge |
 | SHL backend | Minimal blob store | Single `GET /shl/{id}` endpoint; serverless |
 
