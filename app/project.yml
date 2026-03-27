@@ -1,0 +1,36 @@
+name: APSExport
+options:
+  bundleIdPrefix: at.fhir.aps
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+targets:
+  APSExport:
+    type: application
+    platform: iOS
+    sources:
+      - APSExport
+    entitlements:
+      path: APSExport/APSExport.entitlements
+    info:
+      path: APSExport/Info.plist
+      properties:
+        NSHealthShareUsageDescription: "Diese App liest Ihre Vitalwerte aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen."
+        UILaunchScreen: {}
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CODE_SIGN_ENTITLEMENTS: APSExport/APSExport.entitlements
+      configs:
+        Debug:
+          CODE_SIGN_IDENTITY: "Apple Development"
+          DEVELOPMENT_TEAM: ""
+        Release:
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          DEVELOPMENT_TEAM: ""
+    capabilities:
+      HealthKit: true
