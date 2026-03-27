@@ -58,6 +58,150 @@ const APSParser = (() => {
     'http://unitsofmeasure.org': 'UCUM',
   };
 
+  // === Emergency medication alert rules ===
+  // Each rule: { patterns: [regex], label: German label, severity: 'high'|'warning', info: why it matters }
+  // Patterns match against UPPERCASE display text. Both brand names (AT/EU) and INN (generic) names.
+  const MED_ALERT_RULES = [
+    {
+      category: 'anticoagulant',
+      label: 'Antikoagulanz',
+      severity: 'high',
+      info: 'Blutungsrisiko, Reversal-Strategie erforderlich',
+      patterns: [
+        // DOACs
+        /\bAPIXABAN\b/, /\bELIQUIS\b/,
+        /\bRIVAROXABAN\b/, /\bXARELTO\b/,
+        /\bDABIGATRAN\b/, /\bPRADAXA\b/,
+        /\bEDOXABAN\b/, /\bLIXIANA\b/,
+        // VKAs
+        /\bPHENPROCOUMON\b/, /\bMARCOUMAR\b/, /\bMARCUMAR\b/, /\bFALITHROM\b/,
+        /\bACENOCOUMAROL\b/, /\bSINTROM\b/,
+        /\bWARFARIN\b/, /\bCOUMADIN\b/,
+        // Heparins
+        /\bHEPARIN\b/, /\bLIQUEMIN\b/,
+        /\bENOXAPARIN\b/, /\bLOVENOX\b/, /\bCLEXANE\b/,
+        /\bDALTEPARIN\b/, /\bFRAGMIN\b/,
+        /\bNADROPARIN\b/, /\bFRAXIPARIN\b/,
+        /\bTINZAPARIN\b/, /\bINNOHEP\b/,
+        /\bCERTOPARIN\b/, /\bMONO.?EMBOLEX\b/,
+        /\bFONDAPARINUX\b/, /\bARIXTRA\b/,
+      ],
+    },
+    {
+      category: 'antiplatelet',
+      label: 'Thrombozytenaggregationshemmer',
+      severity: 'high',
+      info: 'Blutungsrisiko, perioperatives Management',
+      patterns: [
+        /\bCLOPIDOGREL\b/, /\bPLAVIX\b/,
+        /\bPRASUGREL\b/, /\bEFIENT\b/,
+        /\bTICAGRELOR\b/, /\bBRILIQUE\b/, /\bBRILINTA\b/,
+        /\bTHROMBO.?ASS\b/, /\bASPIRIN.?PROTECT\b/, /\bASPIRIN.?CARDIO\b/, /\bHERZ.?ASS\b/,
+      ],
+    },
+    {
+      category: 'insulin',
+      label: 'Insulin',
+      severity: 'warning',
+      info: 'Hypoglyk\u00E4mie-Risiko bei Bewusstlosigkeit',
+      patterns: [
+        /\bINSULIN\b/, /\bNOVORAPID\b/, /\bFIASP\b/, /\bHUMALOG\b/, /\bLYUMJEV\b/,
+        /\bAPIDRA\b/, /\bLANTUS\b/, /\bTOUJEO\b/, /\bABASAGLAR\b/,
+        /\bLEVEMIR\b/, /\bTRESIBA\b/, /\bACTRAPID\b/, /\bHUMULIN\b/, /\bINSUMAN\b/,
+        /\bNOVOMIX\b/, /\bRYZODEG\b/,
+        // Sulfonylureas (also hypoglycemia risk)
+        /\bGLIMEPIRID\b/, /\bAMARYL\b/, /\bGLICLAZID\b/, /\bDIAMICRON\b/, /\bGLIBENCLAMID\b/, /\bEUGLUCON\b/,
+      ],
+    },
+    {
+      category: 'opioid',
+      label: 'Opioid',
+      severity: 'warning',
+      info: 'Atemdepression, Naloxon bereithalten',
+      patterns: [
+        /\bMORPHIN\b/, /\bVENDAL\b/, /\bMUNDIDOL\b/, /\bMORAPID\b/,
+        /\bFENTANYL\b/, /\bDUROGESIC\b/, /\bACTIQ\b/, /\bABSTRAL\b/,
+        /\bOXYCODON\b/, /\bOXYCONTIN\b/, /\bOXYGEROLAN\b/,
+        /\bHYDROMORPHON\b/, /\bHYDAL\b/, /\bPALLADON\b/,
+        /\bTRAMADOL\b/, /\bTRAMAL\b/,
+        /\bBUPRENORPHIN\b/, /\bTEMGESIC\b/, /\bTRANSTEC\b/, /\bSUBUTEX\b/,
+        /\bPIRITRAMID\b/, /\bDIPIDOLOR\b/,
+        /\bMETHADON\b/, /\bHEPTADON\b/,
+        /\bTAPENTADOL\b/, /\bPALEXIA\b/,
+      ],
+    },
+    {
+      category: 'corticosteroid',
+      label: 'Kortikosteroid',
+      severity: 'warning',
+      info: 'Nebennierenkrise bei abruptem Absetzen, Stressdosis',
+      patterns: [
+        /\bPREDNISOLON\b/, /\bPREDNISON\b/, /\bAPREDNISLON\b/, /\bDECORTIN\b/,
+        /\bMETHYLPREDNISOLON\b/, /\bURBASON\b/,
+        /\bDEXAMETHASON\b/, /\bFORTECORTIN\b/,
+        /\bHYDROCORTISON\b/, /\bHYDROCORTON\b/,
+        /\bBETAMETHASON\b/, /\bDIPROPHOS\b/,
+      ],
+    },
+    {
+      category: 'antiepileptic',
+      label: 'Antiepileptikum',
+      severity: 'warning',
+      info: 'Krampfanfall-Risiko bei Dosisausfall',
+      patterns: [
+        /\bVALPROINS\u00C4URE\b/, /\bVALPROAT\b/, /\bDEPAKINE\b/, /\bCONVULEX\b/,
+        /\bCARBAMAZEPIN\b/, /\bTEGRETOL\b/, /\bNEUROTOP\b/,
+        /\bPHENYTOIN\b/, /\bEPANUTIN\b/, /\bPHENHYDAN\b/,
+        /\bPHENOBARBITAL\b/, /\bLUMINAL\b/,
+        /\bLEVETIRACETAM\b/, /\bKEPPRA\b/,
+        /\bLAMOTRIGIN\b/, /\bLAMICTAL\b/,
+        /\bLACOSAMID\b/, /\bVIMPAT\b/,
+      ],
+    },
+    {
+      category: 'immunosuppressant',
+      label: 'Immunsuppressivum',
+      severity: 'warning',
+      info: 'Infektionsrisiko, atypische Symptome',
+      patterns: [
+        /\bCICLOSPORIN\b/, /\bSANDIMMUN\b/,
+        /\bTACROLIMUS\b/, /\bPROGRAF\b/, /\bADVAGRAF\b/,
+        /\bMYCOPHENOLAT\b/, /\bCELLCEPT\b/, /\bMYFORTIC\b/,
+        /\bAZATHIOPRIN\b/, /\bIMUREK\b/,
+        /\bMETHOTREXAT\b/,
+        /\bSIROLIMUS\b/, /\bRAPAMUNE\b/,
+        /\bEVEROLIMUS\b/, /\bCERTICAN\b/,
+      ],
+    },
+    {
+      category: 'cardiac-highrisk',
+      label: 'Kardial hochriskant',
+      severity: 'warning',
+      info: 'Enge therapeutische Breite, Rhythmusst\u00F6rungen',
+      patterns: [
+        /\bDIGOXIN\b/, /\bLANICOR\b/,
+        /\bAMIODARON\b/, /\bSEDACORON\b/, /\bCORDAREX\b/,
+        /\bLITHIUM\b/, /\bQUILONUM\b/,
+      ],
+    },
+  ];
+
+  /**
+   * Check a medication name against alert rules.
+   * Returns array of { category, label, severity, info } or empty array.
+   */
+  function checkMedAlerts(displayName) {
+    if (!displayName) return [];
+    const upper = displayName.toUpperCase();
+    const alerts = [];
+    for (const rule of MED_ALERT_RULES) {
+      if (rule.patterns.some(p => p.test(upper))) {
+        alerts.push({ category: rule.category, label: rule.label, severity: rule.severity, info: rule.info });
+      }
+    }
+    return alerts;
+  }
+
   // Timing codes to German display
   const TIMING_MAP = {
     'MORN': 'morgens', 'AFT': 'nachmittags', 'EVE': 'abends', 'NIGHT': 'nachts',
@@ -143,9 +287,12 @@ const APSParser = (() => {
     const activeDevices = devices ? devices.resources.filter(r => r.status === 'active').length : 0;
     const totalResources = sections.reduce((sum, s) => sum + s.resources.length, 0);
 
-    // Severity: red if high-crit allergies or many active conditions, yellow if some, green if minimal
+    // Count high-risk medications by category
+    const highRiskMeds = medications ? medications.resources.filter(r => r.alerts && r.alerts.some(a => a.severity === 'high')).length : 0;
+
+    // Severity: red if high-crit allergies, high-risk meds, many active conditions, or implants
     let severity = 'green';
-    if (highCritAllergies > 0 || activeConditions >= 3 || activeDevices > 0) severity = 'red';
+    if (highCritAllergies > 0 || highRiskMeds > 0 || activeConditions >= 3 || activeDevices > 0) severity = 'red';
     else if (activeAllergies > 0 || activeConditions > 0 || activeMeds >= 3) severity = 'yellow';
 
     return {
@@ -155,6 +302,7 @@ const APSParser = (() => {
       activeConditions,
       activeMeds,
       activeDevices,
+      highRiskMeds,
       totalResources,
     };
   }
@@ -292,10 +440,13 @@ const APSParser = (() => {
       dosageText = parts.join(', ');
     }
     const info = getCodeInfo(medCode);
+    const display = info.display || 'Unbekanntes Medikament';
+    const alerts = checkMedAlerts(display);
     return {
-      display: info.display || 'Unbekanntes Medikament',
+      display,
       codings: info.codings,
       codeOnly: !info.hasHumanDisplay,
+      alerts,
       status, statusDisplay: translateMedStatus(status),
       dosage: dosageText,
       start: res.effectivePeriod?.start ? formatDate(res.effectivePeriod.start) : null,

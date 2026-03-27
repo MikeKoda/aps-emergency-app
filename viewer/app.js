@@ -154,7 +154,7 @@
           custodian: { reference: `urn:uuid:${oid}`, display: 'AKH Wien, Innere Medizin' },
           section: [
             sec('Allergien und Intoleranzen', '48765-2', ['allergy1', 'allergy2', 'allergy3']),
-            sec('Medikationsliste', '10160-0', ['med1', 'med2', 'med3', 'med4', 'med5']),
+            sec('Medikationsliste', '10160-0', ['med1', 'med2', 'med3', 'med4', 'med5', 'med6', 'med7']),
             sec('Problemliste', '11450-4', ['cond1', 'cond2', 'cond3', 'cond4']),
             sec('Medizinprodukte', '46264-8', ['devuse1', 'devuse2']),
             sec('Prozeduren und Ma\u00DFnahmen', '47519-4', ['proc1', 'proc2']),
@@ -236,6 +236,20 @@
           subject: { reference: `urn:uuid:${pid}` },
           effectivePeriod: { start: '2026-02-01' },
           dosage: [{ doseAndRate: [{ doseQuantity: { value: 1, unit: 'Kapsel' } }], timing: { repeat: { when: ['MORN', 'AFT', 'EVE'] } } }],
+        }},
+        { fullUrl: 'urn:uuid:med6', resource: {
+          resourceType: 'MedicationStatement', id: 'med6', status: 'active',
+          medicationCodeableConcept: { coding: [{ display: 'HYDAL RETARD KPS 4MG' }] },
+          subject: { reference: `urn:uuid:${pid}` },
+          effectivePeriod: { start: '2025-12-01' },
+          dosage: [{ doseAndRate: [{ doseQuantity: { value: 1, unit: 'Kapsel' } }], timing: { repeat: { when: ['MORN', 'EVE'] } } }],
+        }},
+        { fullUrl: 'urn:uuid:med7', resource: {
+          resourceType: 'MedicationStatement', id: 'med7', status: 'active',
+          medicationCodeableConcept: { coding: [{ display: 'APREDNISLON TBL 5MG' }] },
+          subject: { reference: `urn:uuid:${pid}` },
+          effectivePeriod: { start: '2025-06-15' },
+          dosage: [{ doseAndRate: [{ doseQuantity: { value: 2, unit: 'Tablet' } }], timing: { repeat: { when: ['MORN'] } } }],
         }},
 
         // === Conditions ===

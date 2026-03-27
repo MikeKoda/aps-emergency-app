@@ -32,6 +32,7 @@ const APSRenderer = (() => {
     if (s.activeConditions > 0) items.push(`<span class="si-item ${s.activeConditions >= 3 ? 'si-red' : 'si-yellow'}">${s.activeConditions} aktive Diagnose${s.activeConditions > 1 ? 'n' : ''}</span>`);
     else items.push(`<span class="si-item si-green">Keine Diagnosen</span>`);
 
+    if (s.highRiskMeds > 0) items.push(`<span class="si-item si-red">${s.highRiskMeds} Hochrisiko-Med.</span>`);
     if (s.activeMeds > 0) items.push(`<span class="si-item ${s.activeMeds >= 5 ? 'si-red' : 'si-yellow'}">${s.activeMeds} Medikament${s.activeMeds > 1 ? 'e' : ''}</span>`);
     else items.push(`<span class="si-item si-green">Keine Medikamente</span>`);
 
@@ -152,11 +153,14 @@ const APSRenderer = (() => {
         const parts = [];
         if (res.dosage) parts.push(esc(res.dosage));
         parts.push(statusBadge(res.status, res.statusDisplay));
-        // Flag anticoagulants/antiplatelets — the #1 invisible danger
-        const medName = (res.display || '').toUpperCase();
-        if (/ELIQUIS|XARELTO|PRADAXA|LIXIANA|MARCOUMAR|SINTROM|WARFARIN|APIXABAN|RIVAROXABAN|DABIGATRAN|EDOXABAN|HEPARIN|CLOPIDOGREL|PLAVIX|ASPIRIN.*PROTECT|THROMBO/.test(medName)) {
-          parts.unshift('<span class="severity-badge severity-high">Antikoagulanz</span>');
-          itemClass = 'item-critical';
+        // Show alerts from parser (anticoagulants, opioids, insulin, etc.)
+        if (res.alerts && res.alerts.length > 0) {
+          const highestSeverity = res.alerts.some(a => a.severity === 'high') ? 'high' : 'warning';
+          itemClass = highestSeverity === 'high' ? 'item-critical' : 'item-warning';
+          for (const alert of res.alerts) {
+            const cls = alert.severity === 'high' ? 'severity-high' : 'severity-warning';
+            parts.unshift(`<span class="severity-badge ${cls}" title="${esc(alert.info)}">${esc(alert.label)}</span>`);
+          }
         }
         detail = parts.join(' ');
         break;
