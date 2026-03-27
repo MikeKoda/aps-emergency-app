@@ -18,9 +18,24 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
+	<string>Diese App liest Ihre klinischen Gesundheitsdaten aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Diese App liest Ihre Vitalwerte aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 </dict>
 </plist>

@@ -11,12 +11,14 @@
 		3ECD4BE1CC6DD76C8524BE9B /* APSViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DFC4B1E05ABB141F9D7754 /* APSViewerView.swift */; };
 		8077EECAE39D22D5F35E8E31 /* APSBundleBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D10EE442C274D81B4C5C0DE /* APSBundleBuilder.swift */; };
 		95A92306997BBEFA6025DF20 /* VitalReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1AB99DDA9CCA27CF936D3C /* VitalReading.swift */; };
+		CE7BF5995953AD0236830F27 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3F32C42CF237D2D1E8F43100 /* Assets.xcassets */; };
 		CFA4F0130AC297F9589D2E0C /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF6B8CD2014B52CFEA851780 /* HealthKitManager.swift */; };
 		E796DB08F21E1FDCDFFE2760 /* APSExportApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01EF592C3786242A75D540C /* APSExportApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		089A4301FB406406350411E6 /* APSExport.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = APSExport.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3F32C42CF237D2D1E8F43100 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		63DFC4B1E05ABB141F9D7754 /* APSViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APSViewerView.swift; sourceTree = "<group>"; };
 		7CA6A5B81D2A7381DFAF9240 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7D10EE442C274D81B4C5C0DE /* APSBundleBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APSBundleBuilder.swift; sourceTree = "<group>"; };
@@ -33,6 +35,7 @@
 			children = (
 				BDB6FBE1E006E3265971C88F /* APSExport.entitlements */,
 				E01EF592C3786242A75D540C /* APSExportApp.swift */,
+				3F32C42CF237D2D1E8F43100 /* Assets.xcassets */,
 				7CA6A5B81D2A7381DFAF9240 /* Info.plist */,
 				8DD8BCD51D9168D14C5FADBE /* Models */,
 				985541ADA81C234E6287E4A4 /* Services */,
@@ -91,6 +94,7 @@
 			buildConfigurationList = CA1F75DB5AA36E29BB7FF012 /* Build configuration list for PBXNativeTarget "APSExport" */;
 			buildPhases = (
 				58D905A90CC4404709983C58 /* Sources */,
+				F219429F5238F32A597BBD77 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -112,9 +116,6 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					CED631F602A8BC8DCB383384 = {
-						DevelopmentTeam = "";
-					};
 				};
 			};
 			buildConfigurationList = 2DD3157084CB82CC45C460AF /* Build configuration list for PBXProject "APSExport" */;
@@ -135,6 +136,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F219429F5238F32A597BBD77 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CE7BF5995953AD0236830F27 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		58D905A90CC4404709983C58 /* Sources */ = {
@@ -221,8 +233,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = APSExport/APSExport.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				INFOPLIST_FILE = APSExport/Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -298,7 +309,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = APSExport/APSExport.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = APSExport/Info.plist;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (

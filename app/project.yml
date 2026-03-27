@@ -14,11 +14,25 @@ targets:
       - APSExport
     entitlements:
       path: APSExport/APSExport.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access:
+          - health-records
+        com.apple.developer.healthkit.background-delivery: true
     info:
       path: APSExport/Info.plist
       properties:
         NSHealthShareUsageDescription: "Diese App liest Ihre Vitalwerte aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen."
+        NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App liest Ihre klinischen Gesundheitsdaten aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen."
         UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         SWIFT_VERSION: "5.9"
@@ -28,9 +42,7 @@ targets:
       configs:
         Debug:
           CODE_SIGN_IDENTITY: "Apple Development"
-          DEVELOPMENT_TEAM: ""
         Release:
-          CODE_SIGN_IDENTITY: "Apple Distribution"
-          DEVELOPMENT_TEAM: ""
+          CODE_SIGN_IDENTITY: "Apple Development"
     capabilities:
       HealthKit: true
