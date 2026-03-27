@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aps-viewer-v5';
+const CACHE_NAME = 'aps-viewer-v6';
 const ASSETS = [
   '/',
   '/index.html',

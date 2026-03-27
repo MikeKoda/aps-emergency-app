@@ -16,7 +16,7 @@
 <body>
   <header>
     <div class="header-inner">
-      <h1>APS Viewer</h1>
+      <h1>APS Viewer <span class="beta-badge">BETA</span></h1>
       <p class="subtitle">Austrian Patient Summary — FHIR R4</p>
     </div>
   </header>
@@ -67,7 +67,7 @@
       <div id="card-view" class="card-view">
         <div class="emergency-card">
           <div class="card-header">
-            <span class="card-badge">APS NOTFALLKARTE</span>
+            <span class="card-badge">APS NOTFALLKARTE <span class="beta-badge">BETA</span></span>
           </div>
           <div id="status-indicator" class="status-indicator"></div>
           <div id="patient-banner" class="patient-banner"></div>
@@ -107,25 +107,71 @@
       </ul>
     </div>
     <div class="footer-disclaimer">
-      <h4>Haftungsausschluss</h4>
-      <p>
-        Diese Webanwendung dient ausschlie&szlig;lich zu Informations-, Demonstrations- und Forschungszwecken.
-        Sie stellt <strong>kein Medizinprodukt</strong> im Sinne der Verordnung (EU) 2017/745 (MDR) dar und ist
-        <strong>nicht</strong> f&uuml;r die klinische Entscheidungsfindung, Diagnose oder Therapie bestimmt.
+      <h4>Haftungsausschluss / Disclaimer</h4>
+
+      <p><strong>1. Kein Medizinprodukt.</strong>
+        Diese Webanwendung (&bdquo;APS Viewer&ldquo;) befindet sich im <strong>Beta-Stadium</strong> und dient
+        ausschlie&szlig;lich zu Informations-, Demonstrations-, Forschungs- und Bildungszwecken.
+        Sie stellt <strong>kein Medizinprodukt</strong> und <strong>kein In-vitro-Diagnostikum</strong> im Sinne der
+        Verordnung (EU) 2017/745 (MDR) bzw. (EU) 2017/746 (IVDR) dar. Die Anwendung ist <strong>nicht</strong> f&uuml;r
+        die klinische Entscheidungsfindung, Diagnose, Therapie, &Uuml;berwachung oder Vorhersage von Krankheiten bestimmt
+        und darf nicht als Ersatz f&uuml;r professionelle medizinische Beratung herangezogen werden.
       </p>
-      <p>
-        Die Betreiber &uuml;bernehmen <strong>keinerlei Haftung</strong> f&uuml;r die Richtigkeit, Vollst&auml;ndigkeit
-        oder Aktualit&auml;t der dargestellten Inhalte sowie f&uuml;r Sch&auml;den jeglicher Art, die durch die Nutzung
-        oder Nichtnutzung der bereitgestellten Informationen entstehen &mdash; dies gilt auch f&uuml;r mittelbare und
-        unmittelbare Sch&auml;den gem&auml;&szlig; &sect;&sect; 1295 ff ABGB. Eine Haftung f&uuml;r die Inhalte
-        externer Links wird ausdr&uuml;cklich ausgeschlossen (&sect; 17 ECG).
+
+      <p><strong>2. Haftungsausschluss (ABGB).</strong>
+        Soweit gesetzlich zul&auml;ssig, &uuml;bernehmen die Betreiber <strong>keinerlei Haftung</strong> f&uuml;r die
+        Richtigkeit, Vollst&auml;ndigkeit, Aktualit&auml;t oder Verf&uuml;gbarkeit der dargestellten Inhalte.
+        Jede Haftung f&uuml;r Sch&auml;den &mdash; gleich welcher Art (einschlie&szlig;lich unmittelbarer, mittelbarer,
+        zuf&auml;lliger Sch&auml;den, Folgesch&auml;den und entgangenem Gewinn) &mdash;, die durch die Nutzung oder
+        Nichtnutzung der bereitgestellten Informationen oder durch fehlerhafte oder unvollst&auml;ndige Darstellungen
+        entstehen, wird ausgeschlossen, sofern nicht Vorsatz oder grobe Fahrl&auml;ssigkeit vorliegt
+        (&sect;&sect;&nbsp;1295&nbsp;ff, &sect;&nbsp;1298, &sect;&nbsp;1313a ABGB).
+        Dies umfasst insbesondere Sch&auml;den aus der Anwendung oder dem Vertrauen auf dargestellte Gesundheitsdaten,
+        Codes, Terminologien oder deren Zuordnungen.
       </p>
-      <p>
-        Die angezeigte Patient Summary wird ausschlie&szlig;lich lokal im Browser verarbeitet.
-        Es werden <strong>keine Gesundheitsdaten</strong> an Server &uuml;bertragen, gespeichert oder an Dritte weitergegeben.
+
+      <p><strong>3. Haftung f&uuml;r Links (ECG).</strong>
+        Diese Anwendung enth&auml;lt Verkn&uuml;pfungen (Links) zu externen Terminologie-Browsern und Fachportalen.
+        F&uuml;r deren Inhalte sind ausschlie&szlig;lich die jeweiligen Betreiber verantwortlich.
+        Eine Haftung f&uuml;r die Inhalte verlinkter Seiten wird gem&auml;&szlig;
+        &sect;&nbsp;17 E-Commerce-Gesetz (ECG, BGBl.&nbsp;I Nr.&nbsp;152/2001) ausdr&uuml;cklich ausgeschlossen.
+        Zum Zeitpunkt der Verlinkung waren keine rechtswidrigen Inhalte erkennbar.
+      </p>
+
+      <p><strong>4. Datenschutz (DSGVO).</strong>
+        S&auml;mtliche hochgeladenen oder eingef&uuml;gten Gesundheitsdaten (FHIR-Bundles) werden
+        <strong>ausschlie&szlig;lich lokal im Browser</strong> des Nutzers verarbeitet.
+        Es erfolgt <strong>keine &Uuml;bertragung, Speicherung oder Weitergabe</strong> von Gesundheitsdaten
+        an Server des Betreibers oder an Dritte.
+        Es werden keine Cookies gesetzt und keine personenbezogenen Daten im Sinne der
+        Verordnung (EU) 2016/679 (DSGVO) bzw. des &ouml;sterreichischen Datenschutzgesetzes (DSG) verarbeitet.
+        Sofern Webanalytik eingesetzt wird, erfolgt diese ausschlie&szlig;lich cookie-frei und
+        ohne Erhebung personenbezogener Daten.
+      </p>
+
+      <p><strong>5. Nutzung auf eigene Gefahr.</strong>
+        Die Nutzung dieser Anwendung erfolgt auf eigenes Risiko. Durch die Nutzung erkennt der Nutzer an,
+        dass die Anwendung im Beta-Stadium bereitgestellt wird, Fehler enthalten kann und
+        <strong>nicht f&uuml;r den produktiven klinischen Einsatz validiert</strong> ist.
+        Die dargestellten Daten geben ausschlie&szlig;lich den Inhalt der vom Nutzer bereitgestellten
+        FHIR-Ressourcen wieder &mdash; f&uuml;r deren inhaltliche Korrektheit sind die erstellenden
+        Gesundheitsdiensteanbieter verantwortlich.
+      </p>
+
+      <p><strong>6. Geistiges Eigentum.</strong>
+        SNOMED CT&reg; ist eine eingetragene Marke von SNOMED International.
+        LOINC&reg; ist eine eingetragene Marke des Regenstrief Institute, Inc.
+        HL7&reg; und FHIR&reg; sind eingetragene Marken von Health Level Seven International.
+        Die Verwendung dieser Bezeichnungen impliziert keine Billigung durch die jeweiligen Organisationen.
+      </p>
+
+      <p><strong>7. Anwendbares Recht und Gerichtsstand.</strong>
+        Es gilt ausschlie&szlig;lich &ouml;sterreichisches Recht unter Ausschluss der Verweisungsnormen des
+        internationalen Privatrechts und des UN-Kaufrechts.
+        Gerichtsstand f&uuml;r alle Streitigkeiten ist Wien, &Ouml;sterreich.
       </p>
     </div>
-    <p class="footer-copy">aps.fhir.at &mdash; Open Source APS/IPS Viewer</p>
+    <p class="footer-copy">aps.fhir.at &mdash; Open Source APS/IPS Viewer &mdash; Beta</p>
   </footer>
 
   <script src="aps-parser.js"></script>
