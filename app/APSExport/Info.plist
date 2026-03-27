@@ -24,6 +24,8 @@
 	<string>Diese App liest Ihre klinischen Gesundheitsdaten aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Diese App liest Ihre Vitalwerte aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Diese App benötigt Schreibzugriff auf Apple Health, um importierte Gesundheitsdaten speichern zu können.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

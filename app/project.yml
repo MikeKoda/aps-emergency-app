@@ -24,6 +24,7 @@ targets:
       properties:
         NSHealthShareUsageDescription: "Diese App liest Ihre Vitalwerte aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App liest Ihre klinischen Gesundheitsdaten aus Apple Health, um eine Austrian Patient Summary (APS) Notfallkarte zu erstellen."
+        NSHealthUpdateUsageDescription: "Diese App benötigt Schreibzugriff auf Apple Health, um importierte Gesundheitsdaten speichern zu können."
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
