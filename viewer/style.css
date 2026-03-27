@@ -67,6 +67,20 @@ main {
   padding: 24px 16px;
 }
 
+/* === Dev Banner === */
+.dev-banner {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-left: 4px solid #ffa000;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #5d4037;
+  margin-bottom: 16px;
+}
+.dev-banner strong { color: #e65100; }
+
 /* === Upload Area === */
 .upload-area { max-width: 600px; margin: 40px auto; }
 .upload-box {
@@ -519,7 +533,7 @@ footer a { color: var(--accent); }
   /* Hide UI chrome */
   header, .toolbar, .upload-area, .view-toggle, #paste-area,
   .btn-print, .btn-privacy, #back-btn, .sample-link,
-  .footer-sources, .footer-copy { display: none !important; }
+  .footer-sources, .footer-copy, .dev-banner { display: none !important; }
 
   /* Reset layout */
   body { background: white; font-size: 10pt; }
