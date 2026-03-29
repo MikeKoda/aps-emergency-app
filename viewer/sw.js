@@ -1,10 +1,11 @@
-const CACHE_NAME = 'aps-viewer-v8';
+const CACHE_NAME = 'aps-viewer-v9';
 const ASSETS = [
   '/',
   '/index.html',
   '/style.css',
   '/aps-parser.js',
   '/aps-renderer.js',
+  '/aps-validator.js',
   '/app.js',
   '/manifest.json',
 ];

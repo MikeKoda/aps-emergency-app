@@ -3,8 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>APS Viewer — Austrian Patient Summary</title>
-  <meta name="description" content="Viewer f&uuml;r Austrian Patient Summary (APS) FHIR R4 Dokumente">
+  <title>APS Viewer &amp; Validator — Austrian Patient Summary FHIR R4</title>
+  <meta name="description" content="APS Viewer und Validator f&uuml;r Austrian Patient Summary (APS) FHIR R4 Dokumente. &Ouml;sterreichische Patientenzusammenfassung anzeigen, pr&uuml;fen und validieren &mdash; offline-f&auml;hig, datenschutzkonform, Open Source.">
+  <meta name="keywords" content="APS, viewer, validator, Austrian Patient Summary, FHIR R4, IPS, ELGA, HL7, Patientenzusammenfassung, Notfallkarte, Gesundheitsdaten, &Ouml;sterreich">
+  <meta name="author" content="Michael Clay">
+  <link rel="canonical" href="https://aps.fhir.at/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="APS Viewer &amp; Validator — Austrian Patient Summary">
+  <meta property="og:description" content="FHIR R4 Austrian Patient Summary anzeigen und validieren. Offline-f&auml;hig, datenschutzkonform, Open Source.">
+  <meta property="og:url" content="https://aps.fhir.at/">
+  <meta property="og:locale" content="de_AT">
+  <meta property="og:site_name" content="APS Viewer">
   <meta name="theme-color" content="#b71c1c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,6 +21,28 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "APS Viewer & Validator",
+    "description": "Viewer und Validator f\u00fcr Austrian Patient Summary (APS) FHIR R4 Dokumente",
+    "url": "https://aps.fhir.at/",
+    "applicationCategory": "HealthApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "author": {
+      "@type": "Person",
+      "name": "Michael Clay"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "EUR"
+    },
+    "inLanguage": "de-AT"
+  }
+  </script>
 </head>
 <body>
   <header>
@@ -54,6 +85,8 @@
       <div id="error-msg" class="error hidden"></div>
       <div class="sample-link">
         <button class="link-btn" id="load-sample-btn">Beispiel laden</button>
+        <span class="sample-sep">&middot;</span>
+        <button class="link-btn" id="open-validator-btn">Validator &ouml;ffnen</button>
       </div>
     </div>
 
@@ -68,6 +101,7 @@
             <button class="btn btn-sm active" id="view-card" data-view="card">Notfallkarte</button>
             <button class="btn btn-sm" id="view-detail" data-view="detail">Vollansicht</button>
             <button class="btn btn-sm" id="view-json" data-view="json">JSON</button>
+            <button class="btn btn-sm" id="view-validator" data-view="validator">Validator</button>
           </div>
         </div>
       </div>
@@ -97,6 +131,22 @@
       <!-- JSON view -->
       <div id="json-view" class="json-view hidden">
         <pre id="json-content"></pre>
+      </div>
+
+      <!-- Validator view -->
+      <div id="validator-view" class="validator-view hidden">
+        <div class="validator-split">
+          <div class="validator-left">
+            <div class="validator-editor-header">FHIR Bundle JSON</div>
+            <textarea id="validator-input" class="validator-editor" spellcheck="false" placeholder='{"resourceType": "Bundle", "type": "document", ...}'></textarea>
+          </div>
+          <div class="validator-right">
+            <div class="validator-editor-header">Validierungsergebnis</div>
+            <div id="validator-results" class="validator-results">
+              <div class="val-placeholder">JSON eingeben oder einf&uuml;gen, um die Validierung zu starten.</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -191,11 +241,11 @@
         Gerichtsstand f&uuml;r alle Streitigkeiten ist Wien, &Ouml;sterreich.
       </p>
     </div>
-    <p class="footer-copy">aps.fhir.at &mdash; Open Source APS/IPS Viewer &mdash; Beta</p>
   </footer>
 
   <script src="aps-parser.js"></script>
   <script src="aps-renderer.js"></script>
+  <script src="aps-validator.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

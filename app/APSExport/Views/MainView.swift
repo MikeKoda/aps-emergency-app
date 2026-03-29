@@ -90,6 +90,42 @@ struct MainView: View {
                     }
                 }
 
+                // Allergies
+                Section("Allergien") {
+                    if healthKit.allergies.isEmpty {
+                        Label("Keine Allergien bekannt", systemImage: "checkmark.circle")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(healthKit.allergies) { record in
+                            clinicalRecordRow(record)
+                        }
+                    }
+                }
+
+                // Medications
+                Section("Medikamente") {
+                    if healthKit.medications.isEmpty {
+                        Label("Keine Medikamente bekannt", systemImage: "checkmark.circle")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(healthKit.medications) { record in
+                            clinicalRecordRow(record)
+                        }
+                    }
+                }
+
+                // Conditions
+                Section("Erkrankungen") {
+                    if healthKit.conditions.isEmpty {
+                        Label("Keine Erkrankungen bekannt", systemImage: "checkmark.circle")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(healthKit.conditions) { record in
+                            clinicalRecordRow(record)
+                        }
+                    }
+                }
+
                 // Error
                 if let error = healthKit.error {
                     Section {
@@ -116,10 +152,16 @@ struct MainView: View {
                 }
 
                 // Viewer + Share
-                if !healthKit.vitals.isEmpty {
+                if hasAnyData {
                     Section {
                         Button {
-                            let bundle = APSBundleBuilder.build(patient: healthKit.patient, vitals: healthKit.vitals)
+                            let bundle = APSBundleBuilder.build(
+                                patient: healthKit.patient,
+                                vitals: healthKit.vitals,
+                                allergies: healthKit.allergies,
+                                medications: healthKit.medications,
+                                conditions: healthKit.conditions
+                            )
                             bundleJSON = APSBundleBuilder.toJSONString(bundle: bundle)
                             showViewer = true
                         } label: {
@@ -211,6 +253,27 @@ struct MainView: View {
         }
     }
 
+    private func clinicalRecordRow(_ record: ClinicalRecord) -> some View {
+        HStack {
+            Image(systemName: record.type.sfSymbol)
+                .foregroundStyle(.red)
+                .frame(width: 28)
+            VStack(alignment: .leading) {
+                Text(record.displayName)
+                    .font(.subheadline.weight(.medium))
+                if record.clinicalStatus != nil {
+                    Text(record.statusDisplayName)
+                        .font(.caption2)
+                        .foregroundStyle(record.clinicalStatus == "active" ? .orange : .secondary)
+                }
+            }
+            Spacer()
+            Text(record.formattedDate)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     // MARK: - Actions
 
     private func loadHealthKit() async {
@@ -218,12 +281,24 @@ struct MainView: View {
         if healthKit.isAuthorized {
             healthKit.fetchCharacteristics()
             await healthKit.fetchLatestVitals()
+            await healthKit.fetchClinicalRecords()
         }
     }
 
+    private var hasAnyData: Bool {
+        !healthKit.vitals.isEmpty || !healthKit.allergies.isEmpty
+            || !healthKit.medications.isEmpty || !healthKit.conditions.isEmpty
+    }
+
     private func buildJSON() -> String? {
-        guard !healthKit.vitals.isEmpty else { return nil }
-        let bundle = APSBundleBuilder.build(patient: healthKit.patient, vitals: healthKit.vitals)
+        guard hasAnyData else { return nil }
+        let bundle = APSBundleBuilder.build(
+            patient: healthKit.patient,
+            vitals: healthKit.vitals,
+            allergies: healthKit.allergies,
+            medications: healthKit.medications,
+            conditions: healthKit.conditions
+        )
         return APSBundleBuilder.toJSONString(bundle: bundle)
     }
 

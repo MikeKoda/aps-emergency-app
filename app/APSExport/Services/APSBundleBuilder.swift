@@ -6,7 +6,13 @@ struct APSBundleBuilder {
     static let compositionProfile = "https://fhir.hl7.at/elga/aps/r4/StructureDefinition/at-aps-composition"
     static let vitalSignsProfile = "https://fhir.hl7.at/elga/aps/r4/StructureDefinition/at-aps-observationvitalsigns"
 
-    static func build(patient: PatientProfile, vitals: [VitalReading]) -> [String: Any] {
+    static func build(
+        patient: PatientProfile,
+        vitals: [VitalReading],
+        allergies: [ClinicalRecord] = [],
+        medications: [ClinicalRecord] = [],
+        conditions: [ClinicalRecord] = []
+    ) -> [String: Any] {
         let bundleId = UUID().uuidString
         let compositionId = UUID().uuidString
         let patientId = UUID().uuidString
@@ -38,13 +44,70 @@ struct APSBundleBuilder {
             vitalSectionRefs.append(["reference": "urn:uuid:\(obsId)"])
         }
 
+        // Clinical record entries (populated into the bundle alongside observations)
+        var clinicalEntries: [[String: Any]] = []
+
         // Build sections
         var sections: [[String: Any]] = []
 
-        // Required sections with emptyReason (we only have vitals)
-        sections.append(emptySection(title: "Allergien und Intoleranzen", loinc: "48765-2", display: "Allergies and adverse reactions Document"))
-        sections.append(emptySection(title: "Medikationsliste", loinc: "10160-0", display: "History of Medication use Narrative"))
-        sections.append(emptySection(title: "Problemliste", loinc: "11450-4", display: "Problem list - Reported"))
+        // Allergies section
+        if allergies.isEmpty {
+            sections.append(emptySection(title: "Allergien und Intoleranzen", loinc: "48765-2", display: "Allergies and adverse reactions Document"))
+        } else {
+            var refs: [[String: Any]] = []
+            for record in allergies {
+                let entryId = UUID().uuidString
+                let resource = buildClinicalResource(id: entryId, record: record, patientId: patientId)
+                clinicalEntries.append(["fullUrl": "urn:uuid:\(entryId)", "resource": resource])
+                refs.append(["reference": "urn:uuid:\(entryId)"])
+            }
+            sections.append([
+                "title": "Allergien und Intoleranzen",
+                "code": loincCoding("48765-2", display: "Allergies and adverse reactions Document"),
+                "text": emptyNarrative(),
+                "entry": refs,
+            ])
+        }
+
+        // Medications section
+        if medications.isEmpty {
+            sections.append(emptySection(title: "Medikationsliste", loinc: "10160-0", display: "History of Medication use Narrative"))
+        } else {
+            var refs: [[String: Any]] = []
+            for record in medications {
+                let entryId = UUID().uuidString
+                let resource = buildClinicalResource(id: entryId, record: record, patientId: patientId)
+                clinicalEntries.append(["fullUrl": "urn:uuid:\(entryId)", "resource": resource])
+                refs.append(["reference": "urn:uuid:\(entryId)"])
+            }
+            sections.append([
+                "title": "Medikationsliste",
+                "code": loincCoding("10160-0", display: "History of Medication use Narrative"),
+                "text": emptyNarrative(),
+                "entry": refs,
+            ])
+        }
+
+        // Conditions section
+        if conditions.isEmpty {
+            sections.append(emptySection(title: "Problemliste", loinc: "11450-4", display: "Problem list - Reported"))
+        } else {
+            var refs: [[String: Any]] = []
+            for record in conditions {
+                let entryId = UUID().uuidString
+                let resource = buildClinicalResource(id: entryId, record: record, patientId: patientId)
+                clinicalEntries.append(["fullUrl": "urn:uuid:\(entryId)", "resource": resource])
+                refs.append(["reference": "urn:uuid:\(entryId)"])
+            }
+            sections.append([
+                "title": "Problemliste",
+                "code": loincCoding("11450-4", display: "Problem list - Reported"),
+                "text": emptyNarrative(),
+                "entry": refs,
+            ])
+        }
+
+        // Remaining empty sections
         sections.append(emptySection(title: "Prozeduren und Maßnahmen", loinc: "47519-4", display: "History of Procedures Document"))
         sections.append(emptySection(title: "Medizinprodukte", loinc: "46264-8", display: "History of medical device use"))
 
@@ -93,6 +156,7 @@ struct APSBundleBuilder {
             ["fullUrl": "urn:uuid:\(patientId)", "resource": patientResource],
             ["fullUrl": "urn:uuid:\(orgId)", "resource": org],
         ]
+        entries.append(contentsOf: clinicalEntries)
         entries.append(contentsOf: observationEntries)
 
         return [
@@ -223,6 +287,65 @@ struct APSBundleBuilder {
             "effectiveDateTime": isoDate(effectiveDate),
             "component": components,
         ]
+    }
+
+    // MARK: - Clinical Resource Builders
+
+    private static func buildClinicalResource(id: String, record: ClinicalRecord, patientId: String) -> [String: Any] {
+        // If we have a raw FHIR resource from HealthKit, reuse it with updated references
+        if var fhir = record.fhirResource {
+            fhir["id"] = id
+            // Normalize patient reference (AllergyIntolerance uses "patient", Condition uses "subject")
+            let refDict: [String: Any] = ["reference": "urn:uuid:\(patientId)"]
+            if fhir["resourceType"] as? String == "AllergyIntolerance" {
+                fhir["patient"] = refDict
+            } else {
+                fhir["subject"] = refDict
+            }
+            // Transform MedicationRequest → MedicationStatement for APS compliance
+            if fhir["resourceType"] as? String == "MedicationRequest" {
+                fhir["resourceType"] = "MedicationStatement"
+            }
+            return fhir
+        }
+
+        // Fallback: construct from extracted fields
+        let codingEntry: [String: Any] = [
+            "system": record.codingSystem ?? "http://snomed.info/sct",
+            "code": record.codingCode ?? "",
+            "display": record.codingDisplay ?? record.displayName,
+        ]
+
+        switch record.type {
+        case .allergy:
+            return [
+                "resourceType": "AllergyIntolerance",
+                "id": id,
+                "clinicalStatus": statusCoding(system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: record.clinicalStatus ?? "active"),
+                "code": ["coding": [codingEntry]],
+                "patient": ["reference": "urn:uuid:\(patientId)"],
+            ]
+        case .medication:
+            return [
+                "resourceType": "MedicationStatement",
+                "id": id,
+                "status": record.clinicalStatus ?? "active",
+                "medicationCodeableConcept": ["coding": [codingEntry]],
+                "subject": ["reference": "urn:uuid:\(patientId)"],
+            ]
+        case .condition:
+            return [
+                "resourceType": "Condition",
+                "id": id,
+                "clinicalStatus": statusCoding(system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: record.clinicalStatus ?? "active"),
+                "code": ["coding": [codingEntry]],
+                "subject": ["reference": "urn:uuid:\(patientId)"],
+            ]
+        }
+    }
+
+    private static func statusCoding(system: String, code: String) -> [String: Any] {
+        ["coding": [["system": system, "code": code]]]
     }
 
     // MARK: - Helpers

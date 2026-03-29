@@ -10,6 +10,7 @@ targets:
   APSExport:
     type: application
     platform: iOS
+    supportedDestinations: [iOS]
     sources:
       - APSExport
     entitlements:
@@ -40,6 +41,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         CODE_SIGN_ENTITLEMENTS: APSExport/APSExport.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: DZKDJ8KLD6
       configs:
         Debug:
           CODE_SIGN_IDENTITY: "Apple Development"

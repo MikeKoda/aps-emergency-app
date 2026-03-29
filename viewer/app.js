@@ -61,6 +61,13 @@
   // Sample bundle
   loadSampleBtn.addEventListener('click', loadSample);
 
+  // Open validator directly
+  $('#open-validator-btn').addEventListener('click', () => {
+    uploadArea.classList.add('hidden');
+    summaryEl.classList.remove('hidden');
+    switchView('validator');
+  });
+
   // Print / PDF
   $('#print-btn').addEventListener('click', () => {
     // Switch to card view for printing
@@ -116,12 +123,60 @@
     switchView('card');
   }
 
+  // === Validator ===
+  const validatorInput = $('#validator-input');
+  const validatorResults = $('#validator-results');
+  let validatorDebounce = null;
+
+  validatorInput.addEventListener('input', () => {
+    clearTimeout(validatorDebounce);
+    validatorDebounce = setTimeout(runValidation, 500);
+  });
+
+  function runValidation() {
+    const text = validatorInput.value.trim();
+    if (!text) {
+      validatorResults.innerHTML = '<div class="val-placeholder">JSON eingeben oder einf\u00fcgen, um die Validierung zu starten.</div>';
+      return;
+    }
+
+    let bundle;
+    try {
+      bundle = JSON.parse(text);
+    } catch (e) {
+      const line = e.message.match(/position (\d+)/)?.[1];
+      validatorResults.innerHTML = `
+        <div class="val-status val-status-invalid">
+          <span class="val-status-icon">\u274c</span>
+          <span class="val-status-text">JSON-Syntaxfehler</span>
+        </div>
+        <div class="val-checks">
+          <div class="val-check val-check-fail">
+            <span class="val-check-icon">\u274c</span>
+            <span class="val-check-name">JSON-Syntax</span>
+            <span class="val-check-msg">${e.message}</span>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const result = APSValidator.validate(bundle);
+    validatorResults.innerHTML = APSValidator.renderResults(result);
+  }
+
   // === View switching ===
   function switchView(view) {
     $$('.view-toggle .btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('#card-view').classList.toggle('hidden', view !== 'card');
     $('#detail-view').classList.toggle('hidden', view !== 'detail');
     $('#json-view').classList.toggle('hidden', view !== 'json');
+    $('#validator-view').classList.toggle('hidden', view !== 'validator');
+
+    // Pre-fill validator with current bundle JSON
+    if (view === 'validator' && currentSummary && !validatorInput.value.trim()) {
+      validatorInput.value = JSON.stringify(currentSummary.bundle, null, 2);
+      runValidation();
+    }
   }
 
   // === Sample data ===
