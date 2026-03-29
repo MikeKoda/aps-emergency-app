@@ -6,7 +6,7 @@ struct APSBundleBuilder {
     static let compositionProfile = "https://fhir.hl7.at/elga/aps/r4/StructureDefinition/at-aps-composition"
     static let vitalSignsProfile = "https://fhir.hl7.at/elga/aps/r4/StructureDefinition/at-aps-observationvitalsigns"
 
-    static func build(vitals: [VitalReading]) -> [String: Any] {
+    static func build(patient: PatientProfile, vitals: [VitalReading]) -> [String: Any] {
         let bundleId = UUID().uuidString
         let compositionId = UUID().uuidString
         let patientId = UUID().uuidString
@@ -58,6 +58,9 @@ struct APSBundleBuilder {
             ])
         }
 
+        // Patient display name
+        let patientDisplay = patient.hasName ? patient.fullName : "Patient (Apple Health)"
+
         // Composition
         let composition: [String: Any] = [
             "resourceType": "Composition",
@@ -66,7 +69,7 @@ struct APSBundleBuilder {
             "text": emptyNarrative(),
             "status": "final",
             "type": loincCoding("60591-5", display: "Patient summary Document"),
-            "subject": ["reference": "urn:uuid:\(patientId)", "display": "Aus Apple Health"],
+            "subject": ["reference": "urn:uuid:\(patientId)", "display": patientDisplay],
             "date": timestamp,
             "author": [["reference": "urn:uuid:\(patientId)", "display": "Patient (selbstberichtet)"]],
             "title": "Austrian Patient Summary — Apple Health Export",
@@ -74,13 +77,8 @@ struct APSBundleBuilder {
             "section": sections,
         ]
 
-        // Patient (placeholder)
-        let patient: [String: Any] = [
-            "resourceType": "Patient",
-            "id": patientId,
-            "name": [["family": "Health-Export", "given": ["Apple"]]],
-            "gender": "unknown",
-        ]
+        // Patient resource
+        let patientResource = buildPatientResource(id: patientId, profile: patient)
 
         // Organization (placeholder)
         let org: [String: Any] = [
@@ -92,7 +90,7 @@ struct APSBundleBuilder {
         // Assemble bundle
         var entries: [[String: Any]] = [
             ["fullUrl": "urn:uuid:\(compositionId)", "resource": composition],
-            ["fullUrl": "urn:uuid:\(patientId)", "resource": patient],
+            ["fullUrl": "urn:uuid:\(patientId)", "resource": patientResource],
             ["fullUrl": "urn:uuid:\(orgId)", "resource": org],
         ]
         entries.append(contentsOf: observationEntries)
@@ -116,6 +114,48 @@ struct APSBundleBuilder {
             return nil
         }
         return String(data: data, encoding: .utf8)
+    }
+
+    // MARK: - Patient builder
+
+    private static func buildPatientResource(id: String, profile: PatientProfile) -> [String: Any] {
+        var res: [String: Any] = [
+            "resourceType": "Patient",
+            "id": id,
+            "gender": profile.gender.fhirCode,
+        ]
+
+        // Name
+        var nameEntry: [String: Any] = [:]
+        if !profile.familyName.isEmpty { nameEntry["family"] = profile.familyName }
+        if !profile.givenName.isEmpty { nameEntry["given"] = [profile.givenName] }
+        if !nameEntry.isEmpty { res["name"] = [nameEntry] }
+
+        // Birth date
+        if let dob = profile.birthDate {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd"
+            res["birthDate"] = formatter.string(from: dob)
+        }
+
+        // SVNr as identifier
+        if !profile.svnr.isEmpty {
+            res["identifier"] = [[
+                "type": ["coding": [["system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "SS"]]],
+                "system": "urn:oid:1.2.40.0.10.1.4.3.1",
+                "value": profile.svnr,
+            ]]
+        }
+
+        // Address
+        var hasAddress = false
+        var address: [String: Any] = [:]
+        if !profile.street.isEmpty { address["line"] = [profile.street]; hasAddress = true }
+        if !profile.city.isEmpty { address["city"] = profile.city; hasAddress = true }
+        if !profile.postalCode.isEmpty { address["postalCode"] = profile.postalCode; hasAddress = true }
+        if hasAddress { address["country"] = "AUT"; res["address"] = [address] }
+
+        return res
     }
 
     // MARK: - Observation builders

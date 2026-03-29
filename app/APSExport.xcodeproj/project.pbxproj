@@ -11,8 +11,10 @@
 		3ECD4BE1CC6DD76C8524BE9B /* APSViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DFC4B1E05ABB141F9D7754 /* APSViewerView.swift */; };
 		8077EECAE39D22D5F35E8E31 /* APSBundleBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D10EE442C274D81B4C5C0DE /* APSBundleBuilder.swift */; };
 		95A92306997BBEFA6025DF20 /* VitalReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1AB99DDA9CCA27CF936D3C /* VitalReading.swift */; };
+		B76388DC5EA1CFC06EE39E4E /* PatientProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E17C3E8E9AC0B4462EF3C55B /* PatientProfile.swift */; };
 		CE7BF5995953AD0236830F27 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3F32C42CF237D2D1E8F43100 /* Assets.xcassets */; };
 		CFA4F0130AC297F9589D2E0C /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF6B8CD2014B52CFEA851780 /* HealthKitManager.swift */; };
+		E69D8C57EEF18FBEA8229FCB /* PatientEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD096E2B939D57DE01D2B860 /* PatientEditorView.swift */; };
 		E796DB08F21E1FDCDFFE2760 /* APSExportApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01EF592C3786242A75D540C /* APSExportApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -24,8 +26,10 @@
 		7D10EE442C274D81B4C5C0DE /* APSBundleBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APSBundleBuilder.swift; sourceTree = "<group>"; };
 		AF6B8CD2014B52CFEA851780 /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
 		BDB6FBE1E006E3265971C88F /* APSExport.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = APSExport.entitlements; sourceTree = "<group>"; };
+		DD096E2B939D57DE01D2B860 /* PatientEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatientEditorView.swift; sourceTree = "<group>"; };
 		DE1AB99DDA9CCA27CF936D3C /* VitalReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VitalReading.swift; sourceTree = "<group>"; };
 		E01EF592C3786242A75D540C /* APSExportApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APSExportApp.swift; sourceTree = "<group>"; };
+		E17C3E8E9AC0B4462EF3C55B /* PatientProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatientProfile.swift; sourceTree = "<group>"; };
 		EF4D24EB5E2E4FC34806063B /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -63,6 +67,7 @@
 		8DD8BCD51D9168D14C5FADBE /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				E17C3E8E9AC0B4462EF3C55B /* PatientProfile.swift */,
 				DE1AB99DDA9CCA27CF936D3C /* VitalReading.swift */,
 			);
 			path = Models;
@@ -82,6 +87,7 @@
 			children = (
 				63DFC4B1E05ABB141F9D7754 /* APSViewerView.swift */,
 				EF4D24EB5E2E4FC34806063B /* MainView.swift */,
+				DD096E2B939D57DE01D2B860 /* PatientEditorView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -158,6 +164,8 @@
 				3ECD4BE1CC6DD76C8524BE9B /* APSViewerView.swift in Sources */,
 				CFA4F0130AC297F9589D2E0C /* HealthKitManager.swift in Sources */,
 				3020AA80FA13F18A880C83C7 /* MainView.swift in Sources */,
+				E69D8C57EEF18FBEA8229FCB /* PatientEditorView.swift in Sources */,
+				B76388DC5EA1CFC06EE39E4E /* PatientProfile.swift in Sources */,
 				95A92306997BBEFA6025DF20 /* VitalReading.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

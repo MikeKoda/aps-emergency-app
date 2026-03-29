@@ -5,6 +5,7 @@ import HealthKit
 final class HealthKitManager {
 
     var vitals: [VitalReading] = []
+    var patient: PatientProfile = PatientProfile()
     var isLoading = false
     var error: String?
     var isAuthorized = false
@@ -31,13 +32,50 @@ final class HealthKitManager {
             return
         }
 
-        let types = Set(typeMap.compactMap { HKQuantityType.quantityType(forIdentifier: $0.1) })
+        var readTypes = Set<HKObjectType>(typeMap.compactMap { HKQuantityType.quantityType(forIdentifier: $0.1) })
+        // Characteristic types (birth date, sex, blood type)
+        if let dobType = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { readTypes.insert(dobType) }
+        if let sexType = HKObjectType.characteristicType(forIdentifier: .biologicalSex) { readTypes.insert(sexType) }
+        if let btType = HKObjectType.characteristicType(forIdentifier: .bloodType) { readTypes.insert(btType) }
 
         do {
-            try await store.requestAuthorization(toShare: [], read: types)
+            try await store.requestAuthorization(toShare: [], read: readTypes)
             isAuthorized = true
         } catch {
             self.error = "HealthKit-Berechtigung fehlgeschlagen: \(error.localizedDescription)"
+        }
+    }
+
+    /// Read characteristics (birth date, sex, blood type) from HealthKit
+    func fetchCharacteristics() {
+        // Date of birth
+        if let dob = try? store.dateOfBirthComponents().date {
+            patient.birthDate = dob
+        }
+
+        // Biological sex
+        if let sex = try? store.biologicalSex().biologicalSex {
+            switch sex {
+            case .female: patient.gender = .female
+            case .male: patient.gender = .male
+            case .other: patient.gender = .other
+            default: break
+            }
+        }
+
+        // Blood type
+        if let bt = try? store.bloodType().bloodType {
+            switch bt {
+            case .aPositive: patient.bloodType = .aPositive
+            case .aNegative: patient.bloodType = .aNegative
+            case .bPositive: patient.bloodType = .bPositive
+            case .bNegative: patient.bloodType = .bNegative
+            case .abPositive: patient.bloodType = .abPositive
+            case .abNegative: patient.bloodType = .abNegative
+            case .oPositive: patient.bloodType = .oPositive
+            case .oNegative: patient.bloodType = .oNegative
+            default: break
+            }
         }
     }
 
@@ -93,6 +131,7 @@ final class HealthKitManager {
 
     /// Generate sample data for development/simulator
     func loadSampleData() {
+        patient = .sample
         let now = Date()
         vitals = [
             VitalReading(id: UUID(), type: .weight, value: 78.5, date: now.addingTimeInterval(-3600)),
