@@ -137,11 +137,24 @@
       <div id="validator-view" class="validator-view hidden">
         <div class="validator-split">
           <div class="validator-left">
-            <div class="validator-editor-header">FHIR Bundle JSON</div>
-            <textarea id="validator-input" class="validator-editor" spellcheck="false" placeholder='{"resourceType": "Bundle", "type": "document", ...}'></textarea>
+            <div class="validator-editor-header">
+              <span>FHIR Bundle JSON</span>
+              <div class="validator-editor-actions">
+                <button class="btn btn-sm btn-editor" id="format-btn" title="JSON formatieren">{ } Format</button>
+                <button class="btn btn-sm btn-editor" id="share-btn" title="Link kopieren">&#128279; Teilen</button>
+              </div>
+            </div>
+            <div id="validator-error-bar" class="validator-error-bar hidden"></div>
+            <div class="editor-container">
+              <div class="editor-gutter" id="editor-gutter"></div>
+              <div class="editor-wrap">
+                <pre class="editor-highlight" id="editor-highlight" aria-hidden="true"><code id="editor-highlight-code"></code></pre>
+                <textarea id="validator-input" class="validator-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder='{"resourceType": "Bundle", "type": "document", ...}'></textarea>
+              </div>
+            </div>
           </div>
           <div class="validator-right">
-            <div class="validator-editor-header">Validierungsergebnis</div>
+            <div class="validator-editor-header"><span>Validierungsergebnis</span></div>
             <div id="validator-results" class="validator-results">
               <div class="val-placeholder">JSON eingeben oder einf&uuml;gen, um die Validierung zu starten.</div>
             </div>

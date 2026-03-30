@@ -126,17 +126,153 @@
   // === Validator ===
   const validatorInput = $('#validator-input');
   const validatorResults = $('#validator-results');
+  const editorHighlight = $('#editor-highlight-code');
+  const editorGutter = $('#editor-gutter');
+  const editorWrap = validatorInput.parentElement;
+  const errorBar = $('#validator-error-bar');
   let validatorDebounce = null;
+  let currentErrorLine = -1;
 
-  validatorInput.addEventListener('input', () => {
-    clearTimeout(validatorDebounce);
-    validatorDebounce = setTimeout(runValidation, 500);
+  // --- Syntax highlighting ---
+  function highlightJSON(text) {
+    if (!text) return '';
+    return text
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"(\\.|[^"\\])*"\s*:/g, m => `<span class="hl-key">${m}</span>`)
+      .replace(/"(\\.|[^"\\])*"/g, m => `<span class="hl-string">${m}</span>`)
+      .replace(/\b(-?\d+\.?\d*([eE][+-]?\d+)?)\b/g, '<span class="hl-number">$1</span>')
+      .replace(/\b(true|false)\b/g, '<span class="hl-bool">$1</span>')
+      .replace(/\bnull\b/g, '<span class="hl-null">null</span>')
+      .replace(/[{}[\]]/g, m => `<span class="hl-brace">${m}</span>`);
+  }
+
+  function updateHighlight() {
+    const text = validatorInput.value;
+    let html = highlightJSON(text);
+    // Mark error line if present
+    if (currentErrorLine > 0) {
+      const lines = html.split('\n');
+      if (lines[currentErrorLine - 1] !== undefined) {
+        lines[currentErrorLine - 1] = `<span class="hl-error-line">${lines[currentErrorLine - 1]}</span>`;
+      }
+      html = lines.join('\n');
+    }
+    editorHighlight.innerHTML = html + '\n';
+    updateGutter(text);
+  }
+
+  function updateGutter(text) {
+    const lineCount = (text || '').split('\n').length;
+    let html = '';
+    for (let i = 1; i <= lineCount; i++) {
+      const cls = i === currentErrorLine ? 'gutter-line gutter-line-error' : 'gutter-line';
+      html += `<span class="${cls}">${i}</span>`;
+    }
+    editorGutter.innerHTML = html;
+  }
+
+  // Sync scroll between textarea and highlight/gutter
+  validatorInput.addEventListener('scroll', () => {
+    $('#editor-highlight').scrollTop = validatorInput.scrollTop;
+    $('#editor-highlight').scrollLeft = validatorInput.scrollLeft;
+    editorGutter.scrollTop = validatorInput.scrollTop;
   });
 
+  // Listen for edits
+  ['input', 'paste', 'change', 'keyup'].forEach(evt => {
+    validatorInput.addEventListener(evt, () => {
+      updateHighlight();
+      clearTimeout(validatorDebounce);
+      validatorDebounce = setTimeout(runValidation, 500);
+    });
+  });
+
+  // --- Error line detection ---
+  function getErrorLine(text, errorMsg) {
+    // Try "position N" from error message
+    const posMatch = errorMsg.match(/position\s+(\d+)/i);
+    if (posMatch) {
+      const pos = parseInt(posMatch[1], 10);
+      const before = text.substring(0, pos);
+      return before.split('\n').length;
+    }
+    // Try "line N column M"
+    const lineMatch = errorMsg.match(/line\s+(\d+)/i);
+    if (lineMatch) return parseInt(lineMatch[1], 10);
+    return -1;
+  }
+
+  // --- Format button ---
+  $('#format-btn').addEventListener('click', () => {
+    const text = validatorInput.value.trim();
+    if (!text) return;
+    try {
+      const obj = JSON.parse(text);
+      validatorInput.value = JSON.stringify(obj, null, 2);
+      currentErrorLine = -1;
+      errorBar.classList.add('hidden');
+      updateHighlight();
+      runValidation();
+    } catch (e) {
+      // Can't format invalid JSON — just run validation to show the error
+      runValidation();
+    }
+  });
+
+  // --- Share button ---
+  $('#share-btn').addEventListener('click', () => {
+    const text = validatorInput.value.trim();
+    if (!text) return;
+    if (text.length > 50000) {
+      showToast('Bundle zu gro\u00df zum Teilen (>50KB)');
+      return;
+    }
+    try {
+      const compressed = btoa(unescape(encodeURIComponent(text)));
+      const url = `${location.origin}${location.pathname}#v=${compressed}`;
+      navigator.clipboard.writeText(url).then(() => showToast('Link kopiert!'));
+    } catch (e) {
+      showToast('Fehler beim Erstellen des Links');
+    }
+  });
+
+  function showToast(msg) {
+    let toast = document.querySelector('.share-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'share-toast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // --- Load from URL fragment ---
+  function loadFromHash() {
+    const hash = location.hash;
+    if (!hash.startsWith('#v=')) return;
+    try {
+      const encoded = hash.substring(3);
+      const text = decodeURIComponent(escape(atob(encoded)));
+      validatorInput.value = text;
+      uploadArea.classList.add('hidden');
+      summaryEl.classList.remove('hidden');
+      switchView('validator');
+      updateHighlight();
+      runValidation();
+    } catch (e) { /* ignore bad hash */ }
+  }
+
+  // --- Validation ---
   function runValidation() {
     const text = validatorInput.value.trim();
+    currentErrorLine = -1;
+    errorBar.classList.add('hidden');
+
     if (!text) {
       validatorResults.innerHTML = '<div class="val-placeholder">JSON eingeben oder einf\u00fcgen, um die Validierung zu starten.</div>';
+      updateHighlight();
       return;
     }
 
@@ -144,7 +280,10 @@
     try {
       bundle = JSON.parse(text);
     } catch (e) {
-      const line = e.message.match(/position (\d+)/)?.[1];
+      currentErrorLine = getErrorLine(text, e.message);
+      errorBar.textContent = `Zeile ${currentErrorLine > 0 ? currentErrorLine : '?'}: ${e.message}`;
+      errorBar.classList.remove('hidden');
+      updateHighlight();
       validatorResults.innerHTML = `
         <div class="val-status val-status-invalid">
           <span class="val-status-icon">\u274c</span>
@@ -160,9 +299,21 @@
       return;
     }
 
+    updateHighlight();
     const result = APSValidator.validate(bundle);
     validatorResults.innerHTML = APSValidator.renderResults(result);
+
+    // Update URL hash silently
+    if (text.length <= 50000) {
+      try {
+        const compressed = btoa(unescape(encodeURIComponent(text)));
+        history.replaceState(null, '', `#v=${compressed}`);
+      } catch (e) { /* ignore */ }
+    }
   }
+
+  // Load from hash on startup (deferred)
+  setTimeout(loadFromHash, 100);
 
   // === View switching ===
   function switchView(view) {

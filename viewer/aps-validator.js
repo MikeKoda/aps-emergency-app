@@ -55,7 +55,10 @@ const APSValidator = (() => {
     // 4. Resource content
     checkResources(bundle, checks);
 
-    // 5. Terminology
+    // 5. Per-resource field validation
+    checkResourceFields(bundle, checks);
+
+    // 6. Terminology
     checkTerminology(bundle, checks);
 
     const passed = checks.filter(c => c.status === 'pass').length;
@@ -266,6 +269,117 @@ const APSValidator = (() => {
       .map(([t, c]) => `${t}: ${c}`)
       .join(', ');
     checks.push(info('Zusammenfassung', summary));
+  }
+
+  // === Per-Resource Field Validation ===
+
+  const RESOURCE_RULES = {
+    AllergyIntolerance: [
+      { field: 'patient', label: 'patient' },
+      { field: 'code', label: 'code (Allergen)' },
+    ],
+    Condition: [
+      { field: 'subject', label: 'subject' },
+      { field: 'code', label: 'code (Diagnose)' },
+    ],
+    MedicationStatement: [
+      { field: 'subject', label: 'subject' },
+      { field: 'status', label: 'status' },
+      { fields: ['medicationCodeableConcept', 'medicationReference'], label: 'medication[x]' },
+    ],
+    Observation: [
+      { field: 'subject', label: 'subject' },
+      { field: 'code', label: 'code' },
+      { field: 'status', label: 'status' },
+    ],
+    Patient: [
+      { fields: ['name', 'identifier'], label: 'name oder identifier' },
+    ],
+    Immunization: [
+      { field: 'vaccineCode', label: 'vaccineCode' },
+      { field: 'status', label: 'status' },
+    ],
+    Procedure: [
+      { field: 'code', label: 'code' },
+      { field: 'status', label: 'status' },
+    ],
+  };
+
+  const FHIR_DATE_RE = /^\d{4}(-\d{2}(-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/;
+
+  function checkResourceFields(bundle, checks) {
+    const entries = bundle.entry || [];
+    if (entries.length === 0) return;
+
+    let missingFields = 0;
+    let checkedResources = 0;
+    const details = [];
+
+    for (const entry of entries) {
+      const res = entry.resource;
+      if (!res) continue;
+      const rules = RESOURCE_RULES[res.resourceType];
+      if (!rules) continue;
+      checkedResources++;
+
+      for (const rule of rules) {
+        let hasField;
+        if (rule.fields) {
+          hasField = rule.fields.some(f => res[f] != null);
+        } else {
+          hasField = res[rule.field] != null;
+        }
+        if (!hasField) {
+          missingFields++;
+          details.push(`${res.resourceType}/${res.id || '?'}: ${rule.label}`);
+        }
+      }
+    }
+
+    if (checkedResources > 0) {
+      if (missingFields === 0) {
+        checks.push(pass('Pflichtfelder', `Alle Pflichtfelder in ${checkedResources} Ressourcen vorhanden`));
+      } else {
+        const shown = details.slice(0, 5).join('; ');
+        const more = details.length > 5 ? ` (+${details.length - 5} weitere)` : '';
+        checks.push(warn('Pflichtfelder', `${missingFields} fehlende Felder: ${shown}${more}`));
+      }
+    }
+
+    // Duplicate resource IDs
+    const idMap = {};
+    for (const entry of entries) {
+      const res = entry.resource;
+      if (!res?.id) continue;
+      const key = `${res.resourceType}/${res.id}`;
+      idMap[key] = (idMap[key] || 0) + 1;
+    }
+    const dupes = Object.entries(idMap).filter(([, c]) => c > 1);
+    if (dupes.length > 0) {
+      const list = dupes.map(([k, c]) => `${k} (${c}x)`).join(', ');
+      checks.push(warn('Duplikate', `Doppelte Ressourcen-IDs: ${list}`));
+    } else if (Object.keys(idMap).length > 0) {
+      checks.push(pass('Duplikate', 'Keine doppelten Ressourcen-IDs'));
+    }
+
+    // Date format validation
+    let badDates = 0;
+    const dateFields = ['effectiveDateTime', 'onsetDateTime', 'performedDateTime', 'occurrenceDateTime', 'date', 'birthDate'];
+    for (const entry of entries) {
+      const res = entry.resource;
+      if (!res) continue;
+      for (const field of dateFields) {
+        const val = res[field];
+        if (val && typeof val === 'string' && !FHIR_DATE_RE.test(val)) {
+          badDates++;
+        }
+      }
+    }
+    if (badDates > 0) {
+      checks.push(warn('Datumsformat', `${badDates} Datum${badDates > 1 ? 'swerte' : ''} nicht im FHIR-Format`));
+    } else {
+      checks.push(pass('Datumsformat', 'Alle Datumswerte im g\u00fcltigen FHIR-Format'));
+    }
   }
 
   // === Terminology ===
